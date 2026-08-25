@@ -32,26 +32,77 @@ function ProjectsTab() {
   const [items, setItems] = useState([]);
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ title: '', shortDescription: '', description: '', sourceCodeLink: '', liveLink: '', techStack: '', category: 'Web App', featured: false });
+  const [form, setForm] = useState({
+    title: '',
+    shortDescription: '',
+    description: '',
+    sourceCodeLink: '',
+    liveLink: '',
+    techStack: '',
+    category: 'Web App',
+    featured: false,
+    imageUrl: '',
+    imageInputType: 'url',
+  });
 
   const load = () => api.get('/projects').then(({ data }) => setItems(data));
   useEffect(() => { load(); }, []);
 
   const openEdit = (item) => {
     setEditing(item);
-    setForm({ ...item, techStack: item.techStack?.join(', ') || '' });
+    setForm({
+      ...item,
+      techStack: item.techStack?.join(', ') || '',
+      imageUrl: item.images?.[0] || '',
+      imageInputType: item.images?.[0]?.startsWith('/uploads/') ? 'file' : 'url',
+    });
     setModal(true);
   };
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ title: '', shortDescription: '', description: '', sourceCodeLink: '', liveLink: '', techStack: '', category: 'Web App', featured: false });
+    setForm({
+      title: '',
+      shortDescription: '',
+      description: '',
+      sourceCodeLink: '',
+      liveLink: '',
+      techStack: '',
+      category: 'Web App',
+      featured: false,
+      imageUrl: '',
+      imageInputType: 'url',
+    });
     setModal(true);
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('image', file);
+    const toastId = toast.loading('Uploading image...');
+    try {
+      const { data } = await api.post('/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('Uploaded successfully!', { id: toastId });
+      setForm((prev) => ({ ...prev, imageUrl: data.url }));
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed', { id: toastId });
+    }
   };
 
   const save = async (e) => {
     e.preventDefault();
-    const payload = { ...form, techStack: form.techStack.split(',').map((t) => t.trim()).filter(Boolean) };
+    const payload = {
+      ...form,
+      techStack: form.techStack.split(',').map((t) => t.trim()).filter(Boolean),
+      images: form.imageUrl ? [form.imageUrl] : [],
+    };
+    delete payload.imageUrl;
+    delete payload.imageInputType;
+
     try {
       if (editing) {
         await api.put(`/projects/${editing._id}`, payload);
@@ -62,7 +113,9 @@ function ProjectsTab() {
       }
       setModal(false);
       load();
-    } catch { toast.error('Save failed'); }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Save failed');
+    }
   };
 
   const del = async (id) => {
@@ -106,13 +159,42 @@ function ProjectsTab() {
           {[['title', 'Title'], ['shortDescription', 'Short Description'], ['sourceCodeLink', 'Source Code URL'], ['liveLink', 'Live Demo URL'], ['techStack', 'Tech Stack (comma-separated)']].map(([key, label]) => (
             <div key={key}>
               <label className="text-dark-text text-xs mb-1 block">{label}</label>
-              <input value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={fieldClass} />
+              <input required={key === 'title'} value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={fieldClass} />
             </div>
           ))}
+
+          {/* Image Input Options */}
+          <div>
+            <label className="text-dark-text text-xs mb-2 block font-medium">Project Image</label>
+            <div className="flex gap-4 mb-2">
+              <label className="flex items-center gap-2 text-dark-text text-xs cursor-pointer">
+                <input type="radio" name="imageInputType" checked={form.imageInputType === 'url'} onChange={() => setForm({ ...form, imageInputType: 'url' })} className="accent-primary-500" />
+                Image URL
+              </label>
+              <label className="flex items-center gap-2 text-dark-text text-xs cursor-pointer">
+                <input type="radio" name="imageInputType" checked={form.imageInputType === 'file'} onChange={() => setForm({ ...form, imageInputType: 'file' })} className="accent-primary-500" />
+                Upload File
+              </label>
+            </div>
+
+            {form.imageInputType === 'url' ? (
+              <input value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} className={fieldClass} placeholder="https://example.com/image.png" />
+            ) : (
+              <input type="file" accept="image/*" onChange={handleFileUpload} className="w-full text-xs text-dark-text file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary-600 file:text-white hover:file:bg-primary-500 file:cursor-pointer cursor-pointer" />
+            )}
+
+            {form.imageUrl && (
+              <div className="mt-2 relative rounded-xl overflow-hidden aspect-video max-h-32 border border-dark-border">
+                <img src={resolveImageUrl(form.imageUrl)} alt="Preview" className="w-full h-full object-cover" />
+              </div>
+            )}
+          </div>
+
           <div>
             <label className="text-dark-text text-xs mb-1 block">Description</label>
-            <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`${fieldClass} resize-none`} />
+            <textarea required rows={3} value={form.description || ''} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`${fieldClass} resize-none`} />
           </div>
+
           <div className="flex gap-3">
             <div className="flex-1">
               <label className="text-dark-text text-xs mb-1 block">Category</label>
@@ -125,6 +207,7 @@ function ProjectsTab() {
               Featured
             </label>
           </div>
+
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={() => setModal(false)} className="flex-1 py-2.5 glass rounded-xl text-dark-text hover:text-white text-sm transition-colors">Cancel</button>
             <button type="submit" className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-500 text-white rounded-xl text-sm font-semibold transition-colors">Save</button>
