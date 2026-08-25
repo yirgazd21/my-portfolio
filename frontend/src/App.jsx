@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
-import CustomCursor from './components/ui/CustomCursor';
+
 import ProtectedRoute from './components/layout/ProtectedRoute';
 
 import Home from './pages/Home';
@@ -17,7 +17,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
-          <CustomCursor />
+
           <Toaster
             position="top-right"
             toastOptions={{
