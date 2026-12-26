@@ -7,15 +7,16 @@ const skillSchema = new mongoose.Schema(
     proficiency: { type: Number, min: 0, max: 100, default: 80 }, // percentage
     category: {
       type: String,
-      enum: ['Frontend', 'Backend', 'Database', 'DevOps', 'Mobile', 'Tools', 'Other'],
+      enum: ['Languages', 'Frontend', 'Backend', 'Database', 'DevOps', 'Mobile', 'Tools', 'Other'],
       default: 'Other',
       set: (v) => {
         if (!v) return v;
-        const allowed = ['Frontend', 'Backend', 'Database', 'DevOps', 'Mobile', 'Tools', 'Other'];
+        const allowed = ['Languages', 'Frontend', 'Backend', 'Database', 'DevOps', 'Mobile', 'Tools', 'Other'];
         const matched = allowed.find(a => a.toLowerCase() === v.toLowerCase());
         return matched || v;
       }
     },
+    major: { type: Boolean, default: false },
     order: { type: Number, default: 0 },
   },
   { timestamps: true }

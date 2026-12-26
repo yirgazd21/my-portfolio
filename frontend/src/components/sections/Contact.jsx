@@ -31,8 +31,8 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="py-28 px-6">
-      <div className="max-w-5xl mx-auto">
+    <section id="contact" className="py-24 px-4 sm:px-6 lg:px-10">
+      <div className="w-full">
         <SectionHeading eyebrow="// contact" title="Let's Work Together" subtitle="Have a project in mind or want to chat? Drop me a message." />
 
         <div className="grid md:grid-cols-2 gap-12">

@@ -55,8 +55,8 @@ export default function ProjectDetail() {
   const approvedReviews = project.reviews?.filter((r) => r.isApproved) || [];
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-6">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-10">
+      <div className="w-full">
         {/* Back */}
         <motion.button
           initial={{ opacity: 0, x: -20 }}
