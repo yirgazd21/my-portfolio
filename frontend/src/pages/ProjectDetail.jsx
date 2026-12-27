@@ -91,38 +91,55 @@ export default function ProjectDetail() {
           </div>
         </motion.div>
 
-        {/* Image gallery */}
-        {project.images?.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mb-10">
-            <div className="rounded-2xl overflow-hidden h-72 md:h-96 mb-3">
-              <img src={resolveImageUrl(project.images[imgIdx])} alt="" className="w-full h-full object-cover" />
+        <div className="grid lg:grid-cols-12 gap-8 mb-12 items-start">
+          {/* Image gallery */}
+          {project.images?.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+              className="lg:col-span-7"
+            >
+              <div className="glass rounded-2xl overflow-hidden aspect-video max-h-[520px] w-full flex items-center justify-center bg-dark-bg/60 mb-3">
+                <img
+                  src={resolveImageUrl(project.images[imgIdx])}
+                  alt={project.title}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              {project.images.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                  {project.images.map((img, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setImgIdx(i)}
+                      className={`w-20 h-14 rounded-lg overflow-hidden border-2 transition-all ${
+                        i === imgIdx ? 'border-primary-500' : 'border-dark-border opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={resolveImageUrl(img)} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* Description + Tech stack */}
+          <div className={`${project.images?.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} space-y-6`}>
+            <div className="glass rounded-2xl p-6">
+              <h2 className="font-display font-semibold text-dark-title text-xl mb-3">About this project</h2>
+              <p className="text-dark-text leading-relaxed">{project.description}</p>
             </div>
-            {project.images.length > 1 && (
-              <div className="flex gap-2">
-                {project.images.map((img, i) => (
-                  <button key={i} onClick={() => setImgIdx(i)}
-                    className={`w-16 h-12 rounded-lg overflow-hidden border-2 transition-all ${i === imgIdx ? 'border-primary-500' : 'border-dark-border'}`}>
-                    <img src={resolveImageUrl(img)} alt="" className="w-full h-full object-cover" />
-                  </button>
+            <div className="glass rounded-2xl p-6">
+              <h2 className="font-display font-semibold text-dark-title text-xl mb-3">Tech Stack</h2>
+              <div className="flex flex-wrap gap-2">
+                {project.techStack?.map((t) => (
+                  <span key={t} className="px-3 py-1 bg-primary-500/10 text-primary-600 dark:text-primary-400 rounded-full text-sm font-mono">
+                    {t}
+                  </span>
                 ))}
               </div>
-            )}
-          </motion.div>
-        )}
-
-        <div className="grid md:grid-cols-3 gap-8 mb-12">
-          {/* Description */}
-          <div className="md:col-span-2">
-            <h2 className="font-display font-semibold text-dark-title text-xl mb-3">About this project</h2>
-            <p className="text-dark-text leading-relaxed">{project.description}</p>
-          </div>
-          {/* Tech stack */}
-          <div>
-            <h2 className="font-display font-semibold text-dark-title text-xl mb-3">Tech Stack</h2>
-            <div className="flex flex-wrap gap-2">
-              {project.techStack?.map((t) => (
-                <span key={t} className="px-3 py-1 glass rounded-full text-primary-600 dark:text-primary-400 text-sm">{t}</span>
-              ))}
             </div>
           </div>
         </div>

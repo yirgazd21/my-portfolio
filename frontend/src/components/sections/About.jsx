@@ -9,7 +9,7 @@ const highlights = [
   { icon: FiLayers, value: '6+', label: 'Shipped Projects', sub: 'Web, API & Android' },
   { icon: FiCode, value: 'MERN', label: 'Core Web Stack', sub: 'React, Next.js & Node' },
   { icon: FiSmartphone, value: 'Kotlin', label: 'Android & AI', sub: 'Room, Coroutines & ML' },
-  { icon: FiMapPin, value: 'Addis', label: 'Based in Ethiopia', sub: 'Open to Remote' },
+  { icon: FiMapPin, value: 'Ethiopia', label: 'Debre Birhan', sub: 'Open to Remote' },
 ];
 
 export default function About() {

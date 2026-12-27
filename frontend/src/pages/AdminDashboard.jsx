@@ -462,7 +462,7 @@ function ExperienceTab() {
               <input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: +e.target.value })} className={fieldClass} />
             </div>
           </div>
-          {[['title', 'Title (e.g. Frontend Engineer)'], ['organization', 'Organization (e.g. Google)'], ['location', 'Location (e.g. Remote / Addis Ababa)'], ['skills', 'Tech Stack / Skills (comma-separated)']].map(([key, label]) => (
+          {[['title', 'Title (e.g. Frontend Engineer)'], ['organization', 'Organization (e.g. Google)'], ['location', 'Location (e.g. Remote / Debre Birhan)'], ['skills', 'Tech Stack / Skills (comma-separated)']].map(([key, label]) => (
             <div key={key}>
               <label className="text-dark-text text-xs mb-1 block">{label}</label>
               <input value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={fieldClass} />
@@ -471,7 +471,7 @@ function ExperienceTab() {
           <div className="flex gap-3">
             <div className="flex-1">
               <label className="text-dark-text text-xs mb-1 block">Start Date</label>
-              <input type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className={fieldClass} />
+              <input type="date" value={form.startDate || ''} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className={fieldClass} />
             </div>
             <div className="flex-1">
               <label className="text-dark-text text-xs mb-1 block">End Date</label>

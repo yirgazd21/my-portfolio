@@ -10,7 +10,7 @@ const experienceSchema = new mongoose.Schema(
     title: { type: String, required: [true, 'Title is required'], trim: true },
     organization: { type: String, required: [true, 'Organization is required'], trim: true },
     location: { type: String, trim: true },
-    startDate: { type: Date, required: true },
+    startDate: { type: Date },
     endDate: { type: Date }, // null = present
     current: { type: Boolean, default: false },
     description: { type: String, trim: true },

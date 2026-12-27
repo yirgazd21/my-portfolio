@@ -6,7 +6,7 @@ import SectionHeading from '../ui/SectionHeading';
 import api from '../../utils/api';
 
 const fmt = (date) =>
-  date ? new Date(date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Present';
+  date ? new Date(date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '';
 
 export default function Experience() {
   const [items, setItems] = useState([]);
@@ -115,13 +115,19 @@ export default function Experience() {
 
                         <p className="text-dark-text text-sm mb-3 leading-relaxed">{item.description}</p>
 
-                        <div className="flex items-center gap-2 text-xs text-dark-text font-mono">
-                          <span>{fmt(item.startDate)}</span>
-                          <span>→</span>
-                          <span className={item.current ? 'text-emerald-500 font-semibold' : ''}>
-                            {item.current ? 'Present' : fmt(item.endDate)}
-                          </span>
-                        </div>
+                        {item.startDate && (
+                          <div className="flex items-center gap-2 text-xs text-dark-text font-mono">
+                            <span>{fmt(item.startDate)}</span>
+                            {(item.current || item.endDate) && (
+                              <>
+                                <span>→</span>
+                                <span className={item.current ? 'text-emerald-500 font-semibold' : ''}>
+                                  {item.current ? 'Present' : fmt(item.endDate)}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        )}
 
                         {item.skills?.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-dark-border">

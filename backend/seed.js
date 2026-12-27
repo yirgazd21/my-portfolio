@@ -76,7 +76,7 @@ const seed = async () => {
         type: 'work',
         title: 'Full-Stack Development',
         organization: 'Web & Distributed Systems Projects',
-        location: 'Addis Ababa, Ethiopia',
+        location: 'Debre Birhan, Ethiopia',
         startDate: new Date('2023-01-01'),
         current: true,
         description:
@@ -88,7 +88,7 @@ const seed = async () => {
         type: 'work',
         title: 'Mobile App Development',
         organization: 'Android & Cross-Platform Projects',
-        location: 'Addis Ababa, Ethiopia',
+        location: 'Debre Birhan, Ethiopia',
         startDate: new Date('2024-01-01'),
         current: true,
         description:
@@ -100,7 +100,7 @@ const seed = async () => {
         type: 'work',
         title: 'Machine Learning',
         organization: 'Applied AI & Intelligent Systems',
-        location: 'Addis Ababa, Ethiopia',
+        location: 'Debre Birhan, Ethiopia',
         startDate: new Date('2024-06-01'),
         current: true,
         description:
