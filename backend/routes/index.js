@@ -13,25 +13,28 @@ import {
 import { getSkills, createSkill, updateSkill, deleteSkill } from '../controllers/skillController.js';
 import { getExperiences, createExperience, updateExperience, deleteExperience } from '../controllers/experienceController.js';
 import { submitContact } from '../controllers/contactController.js';
+import { isCloudinaryConfigured, uploadBufferToCloudinary } from '../config/cloudinary.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const uploadDir = path.join(__dirname, '../uploads');
 
-// Ensure upload directory exists
-if (!fs.existsSync(uploadDir)) {
+// Ensure upload directory exists for local fallback
+if (!isCloudinaryConfigured && !fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
-});
+const storage = isCloudinaryConfigured
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination: (req, file, cb) => {
+        cb(null, uploadDir);
+      },
+      filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        cb(null, uniqueSuffix + path.extname(file.originalname));
+      },
+    });
 
 const upload = multer({
   storage,
@@ -59,14 +62,32 @@ router.put('/auth/admins/:id', protect, updateAdmin);
 router.delete('/auth/admins/:id', protect, deleteAdmin);
 
 // ── File Upload ──────────────────────────────────────
-router.post('/upload', protect, upload.single('image'), (req, res) => {
-  if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
-  res.json({ url: `/uploads/${req.file.filename}` });
+router.post('/upload', protect, upload.single('image'), async (req, res, next) => {
+  try {
+    if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
+    if (isCloudinaryConfigured) {
+      const result = await uploadBufferToCloudinary(req.file.buffer);
+      return res.json({ url: result.secure_url });
+    }
+    res.json({ url: `/uploads/${req.file.filename}` });
+  } catch (err) {
+    next(err);
+  }
 });
 
-router.post('/upload/multiple', protect, upload.array('images', 10), (req, res) => {
-  if (!req.files?.length) return res.status(400).json({ message: 'No files uploaded' });
-  res.json({ urls: req.files.map((file) => `/uploads/${file.filename}`) });
+router.post('/upload/multiple', protect, upload.array('images', 10), async (req, res, next) => {
+  try {
+    if (!req.files?.length) return res.status(400).json({ message: 'No files uploaded' });
+    if (isCloudinaryConfigured) {
+      const results = await Promise.all(
+        req.files.map((file) => uploadBufferToCloudinary(file.buffer))
+      );
+      return res.json({ urls: results.map((r) => r.secure_url) });
+    }
+    res.json({ urls: req.files.map((file) => `/uploads/${file.filename}`) });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // ── Projects (public) ─────────────────────────────────
