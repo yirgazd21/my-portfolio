@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { TypeAnimation } from 'react-type-animation';
-import { FiGithub, FiMail, FiArrowDown, FiArrowRight, FiCopy, FiCheck } from 'react-icons/fi';
+import { FiGithub, FiMail, FiArrowRight, FiCopy, FiCheck } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
 const EMAIL = 'yirgazdofficial@gmail.com';
@@ -27,7 +27,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="min-h-screen flex flex-col items-center justify-center text-center px-4 sm:px-8 lg:px-12 pt-28 pb-20 relative overflow-hidden bg-grid"
+      className="flex flex-col items-center justify-center text-center px-4 sm:px-8 lg:px-12 pt-28 pb-12 relative overflow-hidden bg-grid"
     >
       {/* Radial fade mask over grid */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_25%,var(--bg-color)_80%)] pointer-events-none" />
@@ -154,7 +154,7 @@ export default function Hero() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 max-w-xl">
+          <div className="flex flex-wrap items-center justify-center gap-2 max-w-3xl">
             {QUICK_STACK.map((tech) => (
               <span
                 key={tech}
@@ -166,22 +166,6 @@ export default function Hero() {
           </div>
         </motion.div>
       </div>
-
-      {/* Scroll indicator */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.1 }}
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 text-dark-text z-10"
-      >
-        <span className="text-[10px] font-mono tracking-[0.25em] uppercase">Scroll</span>
-        <motion.div
-          animate={{ y: [0, 6, 0] }}
-          transition={{ repeat: Infinity, duration: 1.5 }}
-        >
-          <FiArrowDown size={16} />
-        </motion.div>
-      </motion.div>
     </section>
   );
 }

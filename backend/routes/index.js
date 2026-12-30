@@ -64,6 +64,11 @@ router.post('/upload', protect, upload.single('image'), (req, res) => {
   res.json({ url: `/uploads/${req.file.filename}` });
 });
 
+router.post('/upload/multiple', protect, upload.array('images', 10), (req, res) => {
+  if (!req.files?.length) return res.status(400).json({ message: 'No files uploaded' });
+  res.json({ urls: req.files.map((file) => `/uploads/${file.filename}`) });
+});
+
 // ── Projects (public) ─────────────────────────────────
 router.get('/projects', getProjects);
 router.get('/projects/:id', getProject);

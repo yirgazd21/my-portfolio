@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiPlus, FiEdit2, FiTrash2, FiLogOut, FiStar, FiToggleLeft, FiToggleRight, FiUser } from 'react-icons/fi';
+import { FiPlus, FiEdit2, FiTrash2, FiLogOut, FiStar, FiToggleLeft, FiToggleRight, FiUser, FiCamera } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -43,6 +43,8 @@ function ProjectsTab() {
     featured: false,
     imageUrl: '',
     imageInputType: 'url',
+    additionalImages: [],
+    extraUrlInput: '',
   });
 
   const load = () => api.get('/projects').then(({ data }) => setItems(data));
@@ -55,6 +57,8 @@ function ProjectsTab() {
       techStack: item.techStack?.join(', ') || '',
       imageUrl: item.images?.[0] || '',
       imageInputType: item.images?.[0]?.startsWith('/uploads/') ? 'file' : 'url',
+      additionalImages: item.images?.slice(1) || [],
+      extraUrlInput: '',
     });
     setModal(true);
   };
@@ -72,6 +76,8 @@ function ProjectsTab() {
       featured: false,
       imageUrl: '',
       imageInputType: 'url',
+      additionalImages: [],
+      extraUrlInput: '',
     });
     setModal(true);
   };
@@ -81,27 +87,83 @@ function ProjectsTab() {
     if (!file) return;
     const formData = new FormData();
     formData.append('image', file);
-    const toastId = toast.loading('Uploading image...');
+    const toastId = toast.loading('Uploading main image...');
     try {
       const { data } = await api.post('/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      toast.success('Uploaded successfully!', { id: toastId });
+      toast.success('Main image uploaded!', { id: toastId });
       setForm((prev) => ({ ...prev, imageUrl: data.url }));
     } catch (err) {
       toast.error(err.response?.data?.message || 'Upload failed', { id: toastId });
     }
   };
 
+  const handleAdditionalFilesUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    const toastId = toast.loading(`Uploading ${files.length} image(s)...`);
+    try {
+      const { data } = await api.post('/upload/multiple', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success(`${data.urls.length} image(s) uploaded!`, { id: toastId });
+      setForm((prev) => ({
+        ...prev,
+        additionalImages: [...(prev.additionalImages || []), ...data.urls],
+      }));
+      e.target.value = '';
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed', { id: toastId });
+    }
+  };
+
+  const addExtraImageUrl = () => {
+    const url = form.extraUrlInput?.trim();
+    if (!url) return;
+    setForm((prev) => ({
+      ...prev,
+      additionalImages: [...(prev.additionalImages || []), url],
+      extraUrlInput: '',
+    }));
+  };
+
+  const removeAdditionalImage = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      additionalImages: prev.additionalImages.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const promoteToMain = (idx) => {
+    setForm((prev) => {
+      const nextMain = prev.additionalImages[idx];
+      const remaining = prev.additionalImages.filter((_, i) => i !== idx);
+      if (prev.imageUrl) remaining.unshift(prev.imageUrl);
+      return {
+        ...prev,
+        imageUrl: nextMain,
+        additionalImages: remaining,
+      };
+    });
+  };
+
   const save = async (e) => {
     e.preventDefault();
+    const images = [form.imageUrl, ...(form.additionalImages || [])]
+      .map((u) => (u || '').trim())
+      .filter(Boolean);
     const payload = {
       ...form,
       techStack: form.techStack.split(',').map((t) => t.trim()).filter(Boolean),
-      images: form.imageUrl ? [form.imageUrl] : [],
+      images,
     };
     delete payload.imageUrl;
     delete payload.imageInputType;
+    delete payload.additionalImages;
+    delete payload.extraUrlInput;
 
     try {
       if (editing) {
@@ -163,9 +225,16 @@ function ProjectsTab() {
             </div>
           ))}
 
-          {/* Image Input Options */}
+          {/* Main Image Input Options */}
           <div>
-            <label className="text-dark-text text-xs mb-2 block font-medium">Project Image</label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-dark-text text-xs font-medium">Main Image (Cover)</label>
+              {form.imageUrl && (
+                <button type="button" onClick={() => setForm((prev) => ({ ...prev, imageUrl: '' }))} className="text-xs text-red-400 hover:underline">
+                  Remove
+                </button>
+              )}
+            </div>
             <div className="flex gap-4 mb-2">
               <label className="flex items-center gap-2 text-dark-text text-xs cursor-pointer">
                 <input type="radio" name="imageInputType" checked={form.imageInputType === 'url'} onChange={() => setForm({ ...form, imageInputType: 'url' })} className="accent-primary-500" />
@@ -178,14 +247,79 @@ function ProjectsTab() {
             </div>
 
             {form.imageInputType === 'url' ? (
-              <input value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} className={fieldClass} placeholder="https://example.com/image.png" />
+              <input value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} className={fieldClass} placeholder="https://example.com/main-image.png" />
             ) : (
               <input type="file" accept="image/*" onChange={handleFileUpload} className="w-full text-xs text-dark-text file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary-600 file:text-white hover:file:bg-primary-500 file:cursor-pointer cursor-pointer" />
             )}
 
             {form.imageUrl && (
-              <div className="mt-2 relative rounded-xl overflow-hidden aspect-video max-h-32 border border-dark-border">
-                <img src={resolveImageUrl(form.imageUrl)} alt="Preview" className="w-full h-full object-cover" />
+              <div className="mt-2 relative rounded-xl overflow-hidden aspect-video max-h-32 border border-dark-border bg-dark-bg/50">
+                <img src={resolveImageUrl(form.imageUrl)} alt="Main Preview" className="w-full h-full object-contain" />
+              </div>
+            )}
+          </div>
+
+          {/* Additional Images */}
+          <div className="pt-2 border-t border-dark-border space-y-2.5">
+            <label className="text-dark-text text-xs font-medium block">
+              Additional Images ({form.additionalImages?.length || 0})
+            </label>
+
+            <div className="flex gap-2">
+              <input
+                value={form.extraUrlInput || ''}
+                onChange={(e) => setForm({ ...form, extraUrlInput: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addExtraImageUrl();
+                  }
+                }}
+                className={fieldClass}
+                placeholder="Paste additional image URL and click Add"
+              />
+              <button
+                type="button"
+                onClick={addExtraImageUrl}
+                className="px-3.5 py-2 bg-primary-600 hover:bg-primary-500 text-white text-xs font-semibold rounded-xl shrink-0 transition-colors"
+              >
+                + Add
+              </button>
+            </div>
+
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleAdditionalFilesUpload}
+              className="w-full text-xs text-dark-text file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary-600 file:text-white hover:file:bg-primary-500 file:cursor-pointer cursor-pointer"
+            />
+
+            {form.additionalImages?.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                {form.additionalImages.map((img, idx) => (
+                  <div key={`${img}-${idx}`} className="relative group rounded-xl overflow-hidden aspect-video border border-dark-border bg-dark-bg/60">
+                    <img src={resolveImageUrl(img)} alt={`Additional ${idx + 1}`} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/65 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
+                      <button
+                        type="button"
+                        onClick={() => promoteToMain(idx)}
+                        className="px-1.5 py-0.5 bg-primary-600 text-white text-[10px] rounded font-medium"
+                        title="Make main image"
+                      >
+                        Main
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeAdditionalImage(idx)}
+                        className="px-1.5 py-0.5 bg-red-600 text-white text-[10px] rounded font-medium"
+                        title="Remove image"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -554,7 +688,7 @@ function ReviewsTab() {
 
 // ─── Admins CRUD ──────────────────────────────────────
 function AdminsTab() {
-  const { admin: currentAdmin } = useAuth();
+  const { admin: currentAdmin, setAdmin } = useAuth();
   const [items, setItems] = useState([]);
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -603,7 +737,10 @@ function AdminsTab() {
 
     try {
       if (editing) {
-        await api.put(`/auth/admins/${editing._id}`, payload);
+        const { data } = await api.put(`/auth/admins/${editing._id}`, payload);
+        if (editing._id === (currentAdmin?.id || currentAdmin?._id)) {
+          setAdmin((prev) => ({ ...prev, ...data }));
+        }
         toast.success('Admin updated');
       } else {
         await api.post('/auth/admins', payload);
@@ -714,23 +851,89 @@ function AdminsTab() {
 
 // ─── Main dashboard ────────────────────────────────────
 export default function AdminDashboard() {
-  const { admin, logout } = useAuth();
+  const { admin, logout, setAdmin } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState('Projects');
+  const [photoModal, setPhotoModal] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [savingPhoto, setSavingPhoto] = useState(false);
 
   const handleLogout = () => { logout(); navigate('/'); };
+
+  const openPhotoModal = () => {
+    setPhotoUrl(admin?.profileImage || '');
+    setPhotoModal(true);
+  };
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('image', file);
+    const toastId = toast.loading('Uploading profile photo...');
+    try {
+      const { data } = await api.post('/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setPhotoUrl(data.url);
+      toast.success('Uploaded! Click Save to apply.', { id: toastId });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed', { id: toastId });
+    }
+  };
+
+  const saveProfilePhoto = async (e) => {
+    e.preventDefault();
+    const adminId = admin?._id || admin?.id;
+    if (!adminId) return;
+    setSavingPhoto(true);
+    try {
+      const { data } = await api.put(`/auth/admins/${adminId}`, { profileImage: photoUrl });
+      setAdmin((prev) => ({ ...prev, ...data }));
+      toast.success('Profile photo updated!');
+      setPhotoModal(false);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update photo');
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
 
   return (
     <div className="min-h-screen pt-6 pb-20 px-4">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
-          className="glass rounded-2xl p-5 mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="font-display font-bold text-dark-title text-xl">Admin Dashboard</h1>
-            <p className="text-dark-text text-sm">Logged in as <span className="text-primary-600 dark:text-primary-400">{admin?.email}</span></p>
+          className="glass rounded-2xl p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={openPhotoModal}
+              title="Change profile image"
+              className="relative group w-12 h-12 rounded-xl overflow-hidden bg-dark-bg border border-dark-border flex items-center justify-center shrink-0"
+            >
+              {admin?.profileImage ? (
+                <img src={resolveImageUrl(admin.profileImage)} alt={admin.username} className="w-full h-full object-cover" />
+              ) : (
+                <FiUser size={20} className="text-primary-500" />
+              )}
+              <span className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                <FiCamera size={16} />
+              </span>
+            </button>
+            <div>
+              <h1 className="font-display font-bold text-dark-title text-xl">Admin Dashboard</h1>
+              <p className="text-dark-text text-sm">Logged in as <span className="text-primary-600 dark:text-primary-400">{admin?.email}</span></p>
+            </div>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={openPhotoModal}
+              className="flex items-center gap-2 px-4 py-2 glass rounded-xl text-sm text-dark-text hover:text-primary-500 transition-colors"
+            >
+              <FiCamera size={15} /> Profile Photo
+            </button>
             <a href="/" target="_blank" className="px-4 py-2 glass rounded-xl text-sm text-dark-text hover:text-dark-title transition-colors">
               View Site
             </a>
@@ -739,6 +942,55 @@ export default function AdminDashboard() {
             </button>
           </div>
         </motion.div>
+
+        <Modal open={photoModal} onClose={() => setPhotoModal(false)} title="Update Profile Image">
+          <form onSubmit={saveProfilePhoto} className="space-y-4">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-24 h-24 rounded-full overflow-hidden bg-dark-bg border border-dark-border flex items-center justify-center">
+                {photoUrl ? (
+                  <img src={resolveImageUrl(photoUrl)} alt="Profile preview" className="w-full h-full object-cover" />
+                ) : (
+                  <FiUser size={32} className="text-dark-text" />
+                )}
+              </div>
+              {photoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setPhotoUrl('')}
+                  className="text-xs text-red-400 hover:underline"
+                >
+                  Remove photo
+                </button>
+              )}
+            </div>
+            <div>
+              <label className="text-dark-text text-xs mb-1 block">Image URL</label>
+              <input
+                placeholder="https://... or upload below"
+                value={photoUrl}
+                onChange={(e) => setPhotoUrl(e.target.value)}
+                className="w-full bg-dark-bg border border-dark-border rounded-xl px-4 py-2.5 text-dark-title text-sm focus:outline-none focus:border-primary-500"
+              />
+            </div>
+            <div>
+              <label className="text-dark-text text-xs mb-1 block">Or Upload From Device</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="text-xs text-dark-text file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary-600 file:text-white hover:file:bg-primary-500 file:cursor-pointer cursor-pointer"
+              />
+            </div>
+            <div className="flex gap-3 pt-2">
+              <button type="button" onClick={() => setPhotoModal(false)} className="flex-1 py-2.5 glass rounded-xl text-dark-text text-sm">
+                Cancel
+              </button>
+              <button type="submit" disabled={savingPhoto} className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-500 text-white rounded-xl text-sm font-semibold disabled:opacity-60">
+                {savingPhoto ? 'Saving...' : 'Save Photo'}
+              </button>
+            </div>
+          </form>
+        </Modal>
 
         {/* Tabs */}
         <div className="flex gap-2 mb-6 flex-wrap">

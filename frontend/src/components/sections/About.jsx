@@ -28,7 +28,7 @@ export default function About() {
   };
 
   return (
-    <section id="about" className="py-24 px-4 sm:px-6 lg:px-10">
+    <section id="about" className="pt-12 pb-20 px-4 sm:px-6 lg:px-10">
       <div className="w-full">
         <SectionHeading eyebrow="// about.me" title="Who I Am" />
 

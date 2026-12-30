@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiArrowLeft, FiGithub, FiExternalLink, FiStar } from 'react-icons/fi';
+import { FiArrowLeft, FiGithub, FiExternalLink, FiStar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api, { resolveImageUrl } from '../utils/api';
 
@@ -28,7 +28,7 @@ export default function ProjectDetail() {
   const [form, setForm] = useState({ reviewerName: '', rating: 5, comment: '' });
   const [submitting, setSubmitting] = useState(false);
 
-  const load = () => api.get(`/projects/${id}`).then(({ data }) => setProject(data)).catch(() => navigate('/'));
+  const load = () => api.get(`/projects/${id}`).then(({ data }) => { setProject(data); setImgIdx(0); }).catch(() => navigate('/'));
   useEffect(() => { load(); }, [id]);
 
   const submitReview = async (e) => {
@@ -100,12 +100,35 @@ export default function ProjectDetail() {
               transition={{ delay: 0.2 }}
               className="lg:col-span-7"
             >
-              <div className="glass rounded-2xl overflow-hidden aspect-video max-h-[520px] w-full flex items-center justify-center bg-dark-bg/60 mb-3">
+              <div className="relative glass rounded-2xl overflow-hidden aspect-video max-h-[520px] w-full flex items-center justify-center bg-dark-bg/60 mb-3 group">
                 <img
                   src={resolveImageUrl(project.images[imgIdx])}
                   alt={project.title}
                   className="w-full h-full object-contain"
                 />
+                {project.images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setImgIdx((i) => (i - 1 + project.images.length) % project.images.length)}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full glass text-dark-title hover:bg-primary-600 hover:text-white transition-colors"
+                      aria-label="Previous image"
+                    >
+                      <FiChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setImgIdx((i) => (i + 1) % project.images.length)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full glass text-dark-title hover:bg-primary-600 hover:text-white transition-colors"
+                      aria-label="Next image"
+                    >
+                      <FiChevronRight size={18} />
+                    </button>
+                    <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full glass text-xs font-mono text-dark-title">
+                      {imgIdx + 1} / {project.images.length}
+                    </span>
+                  </>
+                )}
               </div>
               {project.images.length > 1 && (
                 <div className="flex flex-wrap gap-2">
